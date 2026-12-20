@@ -40,8 +40,6 @@ Sempre usar de forma isolada das demais redes, se for usar o Oracle VirtualBox u
 
 A rede foi configurada em modo **host-only**, garantindo que o Kali e o Metasploitable 2 se comuniquem entre si sem exposição à internet ou à rede local do host.
 
-![Configuração de rede host-only](images/rede-hostonly.png)
-
 Conectividade confirmada via `ping`:
 
 ```bash
