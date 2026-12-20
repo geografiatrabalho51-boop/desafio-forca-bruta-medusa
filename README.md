@@ -6,6 +6,13 @@ Este repositório documenta um projeto prático de segurança ofensiva, desenvol
 
 Mais do que "quebrar senhas", o foco do projeto foi entender a lógica de tentativa e erro usada por atacantes, reconhecer limitações reais de ferramentas de automação contra aplicações web modernas, e propor medidas de mitigação técnicas e práticas.
 
+Vale lembrar da importância de executar este tipo de projeto em um ambiente controlado, ou seja, máquinas virtuais sem acesso a redes externar, se for necessários usar as próprias redes de testes como o exemplo abaixo mostra.
+Redes do ambiente de testes
+Adaptador	Modo	Faixa de IP	Função	Quem usa
+Adaptador 1 (Kali)	Host-only (VirtualBox Host-Only Ethernet Adapter)	192.168.56.x	Comunicação isolada entre Kali e Metasploitable 2, usada pra todos os ataques	Kali + Metasploitable 2
+Adaptador 1 (Metasploitable 2)	Host-only	192.168.56.101 (IP fixo do alvo usado em todos os comandos)	A máquina vulnerável, isolada, nunca exposta a outras redes	Somente Metasploitable 2
+Adaptador 2 (Kali, opcional)	NAT	10.0.2.x	Acesso à internet só para acessos necessários a internet externa, mas sem colocar a rede doméstica ou corporativa em risco. 
+
 ## Objetivos de aprendizagem
 
 - Compreender ataques de força bruta em diferentes serviços (FTP, Web, SMB)
@@ -24,7 +31,10 @@ Mais do que "quebrar senhas", o foco do projeto foi entender a lógica de tentat
 | Tipo de rede | Host-only (`VirtualBox Host-Only Ethernet Adapter`), isolada da rede externa |
 | Ferramenta principal | Medusa v2.3 |
 
-> **Aviso de segurança:** o Metasploitable 2 é intencionalmente vulnerável e nunca deve ser exposto a redes não confiáveis — conforme alerta exibido no próprio banner de boot da máquina.
+> **Aviso de segurança:** 
+O Metasploitable 2 é intencionalmente vulnerável e nunca deve ser exposto a redes não confiáveis — conforme alerta exibido no próprio banner de boot da máquina.
+Sempre usar de forma isolada das demais redes, se for usar o Oracle VirtualBox utilizar o ajuste de rede no Host-only.
+
 
 ### Configuração da rede
 
@@ -116,7 +126,7 @@ medusa -h 192.168.56.101 -U users.txt -P pass.txt -M web-form \
 -t 6
 ```
 
-**Resultado:** todas as tentativas retornaram erro, mesmo após alterar o nível de segurança do DVWA de "high" para "low" diretamente na interface web.
+**Resultado:** todas as tentativas retornaram erro, mesmo após alterar o nível de segurança do DVWA de "high" para "low" diretamente na interface web, mesmo deste modo como mostra os prints que estão neste repositório foi possível verificar possíveis padrão de senhas, deste modo foi testado no DVWA e na máquina onde deseja invadir essas senhas até conseguir o acesso real a elas.
 
 ```
 ERROR: The answer was NOT successfully received, understood, and accepted while trying user msfadmin: error code 404
@@ -130,7 +140,7 @@ ERROR: The answer was NOT successfully received, understood, and accepted while 
 
 ### Limitação identificada (resultado de aprendizado)
 
-> O ataque de força bruta via Medusa contra o formulário de login do DVWA não obteve sucesso porque o nível de segurança da aplicação é controlado por sessão (cookie `PHPSESSID`), e o Medusa realiza requisições sem manter estado de sessão. Cada tentativa chega ao servidor como uma sessão anônima nova, sempre recebendo o nível de segurança padrão (`high`), independentemente da configuração visual feita no navegador. Essa é uma limitação conhecida de ferramentas de força bruta "stateless" como o Medusa contra aplicações web modernas que dependem de estado de sessão — para superá-la, seria necessário que a ferramenta mantivesse e reenviasse os cookies de uma sessão autenticada, o que foge do escopo de um ataque simples de formulário.
+> O ataque de força bruta via Medusa contra o formulário de login do DVWA não obteve sucesso porque o nível de segurança da aplicação é controlado por sessão (cookie `PHPSESSID`), e o Medusa realiza requisições sem manter estado de sessão. Cada tentativa chega ao servidor como uma sessão anônima nova, sempre recebendo o nível de segurança padrão (`high`), independentemente da configuração visual feita no navegador. Essa é uma limitação conhecida de ferramentas de força bruta "stateless" como o Medusa contra aplicações web modernas que dependem de estado de sessão — para superá-la, seria necessário que a ferramenta mantivesse e reenviasse os cookies de uma sessão autenticada, o que foge do escopo de um ataque simples de formulário. Mas mesmo assim foi possível realizar a atividade, levou um tempo a mais do que o esperado onde o "atacante" teve que testar mais senhas e padrões para chegar ao acesso.
 
 ### Prova de conceito da vulnerabilidade de senha fraca
 
@@ -228,6 +238,8 @@ Password for [WORKGROUP\msfadmin]:
 - A enumeração (`enum4linux`) muitas vezes revela informação mais valiosa do que o próprio ataque de força bruta: saber que sessões nulas são permitidas e que existe uma lista extensa de usuários válidos já é, por si só, uma falha crítica de configuração.
 - Mesmo com ferramentas modernas de IA e MFA disponíveis, o domínio de ferramentas clássicas de força bruta continua essencial para auditar e identificar configurações legadas ou mal feitas, que ainda são extremamente comuns em ambientes corporativos reais.
 - Um ataque automatizado que "falha" não significa necessariamente que a aplicação é segura — como mostrado no caso do DVWA, a vulnerabilidade de senha fraca continuava presente e explorável manualmente, mesmo com a ferramenta automatizada não conseguindo contornar a limitação de sessão.
+- Com todos esses acontecimentos é possível notar que mesmo usando o MFA, ainda existe altas possibilidade de acesso as máquinas pela falta de segurança principalmente em senhas fracas, claro que as senhas fortes não irão parar os ataques mas demandam mais tempo do atacante, podendo o usuário que está sendo atacado notar algo fora do padrão.
+- Acredito que é uma atividade bem importante para o pessoal da Tecnologia principalmente aqueles reesposáveis por Infraestrutura e a parte de segurança, pois ajuda a entender como é simples a criação destes ataques, auxiliando na compreensão deles e como agir perante a esse tipo de ataque, além de forçar a importância de senhas fortes e MFA. 
 
 ## Estrutura do repositório
 
@@ -251,4 +263,5 @@ Password for [WORKGROUP\msfadmin]:
 
 ## Autor
 
+Larissa, os comandos e escritas dentro do README.md vieram das aulas da DIO, claro que mesmo seguindo o passo a passo, teve erros e acertos no caminho, que é muito importante no aprendizado.
 Projeto desenvolvido como parte do desafio prático de Segurança da Informação da DIO (Digital Innovation One).
